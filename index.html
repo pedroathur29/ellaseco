@@ -21,7 +21,7 @@
   <link rel="canonical" href="https://pedroathur29.github.io/ellaseco/">
   <link rel="icon" type="image/png" sizes="48x48" href="img/marca/favicon-48.png?v=20261129a">
   <link rel="apple-touch-icon" href="img/marca/apple-touch-icon.png?v=20261129a">
-  <link rel="stylesheet" href="css/styles.css?v=20261129b">
+  <link rel="stylesheet" href="css/styles.css?v=20261129d">
   <script src="js/products.js?v=20261129a"></script>
   <script>
     /* Adianta o download das 3 fotos visíveis da passarela (a da frente e as duas ao lado).
@@ -73,10 +73,10 @@
 
   <div class="topbar" role="note">
     <span>Enviamos para todo o Brasil</span>
-    <span class="dot" aria-hidden="true">•</span>
-    <span>Do P ao GG</span>
     <span class="dot hide-sm" aria-hidden="true">•</span>
-    <span class="hide-sm">Baggies em Nova Odessa e região</span>
+    <span class="hide-sm">Do P ao GG</span>
+    <span class="dot hide-sm" aria-hidden="true">•</span>
+    <span>Baggies em Nova Odessa e região</span>
   </div>
 
   <header class="header">
@@ -112,7 +112,9 @@
       </div>
 
       <div class="runway">
-        <div class="runway-stage" id="runway-stage" tabindex="0" role="listbox" aria-label="Passarela de peças. Use as setas para girar." aria-roledescription="carrossel"></div>
+        <div class="runway-stage" id="runway-stage" tabindex="0" role="group" aria-label="Passarela de peças. Use as setas para girar e Enter para abrir." aria-roledescription="carrossel"></div>
+
+        <button class="round rw-pause" id="rw-pause" type="button" aria-label="Pausar a passarela"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-pause" d="M9 6v12M15 6v12" fill="none" stroke="currentColor" stroke-width="1.8"/><path class="i-play" d="M8 5.5l11 6.5-11 6.5z" fill="currentColor"/></svg></button>
 
         <p class="runway-hint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>Arraste para os lados e toque no número para ver a peça</p>
 
@@ -161,7 +163,7 @@
       <div class="wrap">
         <div class="sec-head">
           <h2 id="explore-title" class="display-2">Escolha por <em>estilo</em></h2>
-          <p class="sec-note">Passe o mouse (ou deslize) e toque para ir direto às peças.</p>
+          <p class="sec-note">Escolha uma categoria para ir direto às peças.</p>
         </div>
         <div class="panels">
           <a class="panel" href="#colecao" data-filter="Vestidos">
@@ -177,7 +179,7 @@
             <span class="panel-txt"><span class="panel-name">Blusas</span><span class="panel-meta" data-count="Blusas"></span></span>
           </a>
           <a class="panel" href="#baggies">
-            <img class="panel-bag" src="img/marca/collection-bag.jpg" alt="" loading="lazy" fetchpriority="low" decoding="async">
+            <img class="panel-bag" src="img/marca/mala.webp?v=20261129d" alt="" loading="lazy" fetchpriority="low" decoding="async">
             <span class="panel-txt"><span class="panel-name">Baggies</span><span class="panel-meta">Nova Odessa e região</span></span>
           </a>
           <a class="panel" href="https://www.instagram.com/ellas.eco/" target="_blank" rel="noopener">
@@ -234,8 +236,11 @@
         <div class="more-row"><button type="button" class="btn btn-line" id="more" hidden>Ver mais peças</button></div>
         <div class="empty" id="empty" hidden>
           <p class="display-3">Nenhuma peça encontrada.</p>
-          <p>Tente outra combinação ou fale com a gente: podemos ter novidades que ainda não estão aqui.</p>
-          <button class="btn btn-line" id="clear-filters" type="button">Limpar filtros</button>
+          <p id="empty-hint"></p>
+          <div class="empty-actions">
+            <a class="btn btn-ink" id="empty-wa" href="#" target="_blank" rel="noopener">Perguntar no WhatsApp</a>
+            <button class="btn btn-line" id="clear-filters" type="button">Limpar filtros</button>
+          </div>
         </div>
       </div>
     </section>
@@ -257,7 +262,7 @@
     <section class="baggies" id="baggies" aria-labelledby="baggies-title">
       <div class="wrap baggies-in">
         <figure class="baggies-photo">
-          <img src="img/marca/collection-bag.jpg" alt="Mala vermelha da Collection Bag Ella's &amp; Co. pronta para levar as peças até a cliente" loading="lazy" fetchpriority="low" decoding="async">
+          <img src="img/marca/mala.webp?v=20261129d" width="590" height="738" alt="Mala vermelha do Baggies da Ella's &amp; Co., que leva as peças até a cliente" loading="lazy" fetchpriority="low" decoding="async">
         </figure>
         <div>
         <div class="baggies-head">
@@ -337,7 +342,7 @@
     </div>
     <div class="wrap footer-base">
       <span>© <span id="year"></span> Ella’s &amp; Co.</span>
-      <span class="proto-note">Protótipo · valores, tamanhos e disponibilidade pelo WhatsApp</span>
+      <span class="proto-note">Valores, tamanhos e disponibilidade pelo WhatsApp</span>
     </div>
   </footer>
 
@@ -352,7 +357,7 @@
   </div>
 
   <script src="js/figures.js?v=20261129a"></script>
-  <script src="js/app.js?v=20261129c"></script>
+  <script src="js/app.js?v=20261129d"></script>
   <script src="js/motion.js?v=20261129a"></script>
 </body>
 </html>

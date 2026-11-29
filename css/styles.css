@@ -484,8 +484,7 @@ button { cursor: pointer; }
   .hero-side { justify-items: start; text-align: left; }
   .grid { grid-template-columns: repeat(2, 1fr); }
   .baggies-in, .about-in, .footer-in { grid-template-columns: 1fr; }
-  .baggies-photo { aspect-ratio: 1; }
-  .baggies-photo img { object-position: center 20%; }
+  .baggies-photo { aspect-ratio: 4 / 5; }
   .about-mark { order: 2; }
   .mark-circle { width: min(70%, 300px); }
   .perks-in { grid-template-columns: 1fr; }
@@ -518,8 +517,6 @@ button { cursor: pointer; }
   .runway-ctrl { justify-content: space-between; }
   /* escondida só para os olhos: o leitor de tela continua lendo o nome e o preço */
   .pin-tag { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); box-shadow: none; }
-  .filters .chips:not(.chips-sm) { flex-wrap: nowrap; overflow-x: auto; margin: 0 calc(var(--gutter) * -1); padding: 0 var(--gutter); scrollbar-width: none; }
-  .filters .chips::-webkit-scrollbar { display: none; }
   .f-row { align-items: flex-start; flex-direction: column; gap: 14px; }
   .grid { gap: 22px 12px; }
   .card-info { flex-direction: column; gap: 0; }
@@ -530,9 +527,8 @@ button { cursor: pointer; }
   .facts { grid-template-columns: 1fr; }
   .feed { grid-template-columns: repeat(2, 1fr); gap: 8px; }
   .footer-cols { grid-template-columns: 1fr; gap: 24px; }
-  .pd-back span { display: none; }
   .pd-media { padding: 16px; }
-  .pd-cta { margin: 0 -16px; padding-left: 16px; padding-right: 16px; }
+  .pd-cta { margin: 0 -28px; padding-left: 16px; padding-right: 16px; }
   .pd-more ul { grid-template-columns: repeat(2, 1fr); }
   .pd-more li:nth-child(3) { display: none; }
   .wa-float { width: 52px; height: 52px; right: 14px; }
@@ -606,7 +602,7 @@ button { cursor: pointer; }
   transform: scale(var(--z, 1.05)); filter: brightness(.88) saturate(.92);
   transition: transform 1.9s cubic-bezier(.33, 0, .15, 1), filter 1.3s ease;
 }
-.panel img.panel-bag { object-position: 24% 100%; transform-origin: 24% 100%; --z: 1.75; --zh: 1.65; }
+.panel img.panel-bag { object-position: center bottom; transform-origin: 50% 100%; }
 .panel::after { content: ""; position: absolute; inset: 40% 0 0; background: linear-gradient(transparent, rgba(35, 27, 24, .88)); }
 .panel-txt { position: absolute; left: 22px; right: 22px; bottom: 20px; z-index: 2; display: grid; gap: 6px; }
 .panel-name { font: 400 clamp(28px, 2.6vw, 42px)/1 var(--serif); white-space: nowrap; }
@@ -668,7 +664,6 @@ button { cursor: pointer; }
   .panels::-webkit-scrollbar { display: none; }
   .panel { flex: 0 0 68%; scroll-snap-align: start; }
   .panel img { transform: none; filter: brightness(.88); }
-  .panel img.panel-bag { transform: scale(1.5); }
   .mq-item img { height: 130px; }
 }
 @media (max-width: 640px) {
@@ -684,7 +679,6 @@ button { cursor: pointer; }
    ========================================================= */
 @keyframes stageIn { from { transform: translateY(36px) scale(.98); } }
 @keyframes breathe { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
-@keyframes waIn { from { opacity: 0; transform: translateY(18px) scale(.7); } }
 
 /* Topo: o título sobe linha a linha, a passarela sobe de leve e as modelos aparecem uma a uma */
 .js .hero-title .ln > span { animation: lineUp 1s var(--ease) .1s backwards; }
@@ -739,9 +733,6 @@ button { cursor: pointer; }
 .progress { position: fixed; left: 0; right: 0; top: 0; height: 2px; z-index: 55; pointer-events: none; }
 .progress span { display: block; height: 100%; background: var(--gold); transform: scaleX(0); transform-origin: left; }
 
-/* WhatsApp flutuante entra depois do topo */
-.motion .wa-float { animation: waIn .9s var(--ease) .9s backwards; }
-.intro-on .wa-float { animation-delay: 2.5s; }
 
 /* Microinterações: botões sobem, o texto do painel acompanha */
 .btn { transition: background .3s var(--ease), color .3s var(--ease), border-color .3s var(--ease), transform .35s var(--ease), box-shadow .35s var(--ease); }
@@ -794,9 +785,11 @@ button { cursor: pointer; }
 @media (max-width: 640px) {
   .header .btn { width: 44px; }
   .runway-ctrl { flex-wrap: wrap; row-gap: 10px; }
-  /* "Ver peça" em linha própria, com folga para o botão flutuante do WhatsApp */
-  .runway-ctrl .btn { flex: 1 0 calc(100% - 120px); margin: 0 60px; }
-  .rw-dots { flex: 1 1 0; justify-content: center; }
+  /* números numa linha própria (cada um com 44 px ou mais); embaixo: anterior, "Ver peça", próxima */
+  .rw-dots { order: -1; flex: 1 0 100%; justify-content: center; }
+  .rw-dots button { flex: 1 1 0; width: auto; }
+  .runway-ctrl .btn { order: 1; flex: 1 1 0; min-height: 44px; }
+  #rw-next { order: 2; }
 }
 /* Telas médias: a barra da passarela não passa por baixo do botão do WhatsApp */
 @media (min-width: 641px) and (max-width: 1400px) {
@@ -974,3 +967,20 @@ html { scrollbar-color: #9A938A var(--cream); }
   *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; transition-delay: 0s !important; }
   .marquee-track { animation: none; }
 }
+
+/* ---------- Teclado, pausa, busca vazia e WhatsApp flutuante ---------- */
+/* o contorno de foco precisa de 3:1: escuro no claro, dourado nas faixas escuras */
+:focus-visible { outline-color: var(--ink); }
+.topbar :focus-visible, .baggies :focus-visible, .footer :focus-visible { outline-color: var(--gold); }
+.runway { position: relative; }
+.rw-pause { position: absolute; left: var(--gutter); top: calc(var(--stage-h) - 52px); z-index: 106; } /* canto de baixo do palco, longe do título */
+.rw-pause[hidden] { display: none; }
+.rw-pause .i-play, .rw-pause.stopped .i-pause { display: none; }
+.rw-pause.stopped .i-play { display: block; }
+@media (min-width: 1101px) { .rw-dots { display: none; } } /* nessa largura a lista lateral já escolhe a peça */
+.empty-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.link-clear { border-bottom: 0; text-decoration: underline; text-underline-offset: 4px; }
+/* um WhatsApp por vez: o flutuante aparece quando o cabeçalho se recolhe */
+.wa-float { opacity: 0; visibility: hidden; transform: translateY(14px); transition: opacity .3s, visibility .3s, transform .35s var(--ease), background .3s; }
+.header.tucked ~ .wa-float:not(.off) { opacity: 1; visibility: visible; transform: none; }
+.header.tucked ~ .wa-float:not(.off):hover { transform: translateY(-3px); }

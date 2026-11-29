@@ -9,10 +9,14 @@
   const money = v => (v == null ? 'Consultar valor' : v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }));
   const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const waLink = msg => `https://wa.me/${whatsapp}?text=${encodeURIComponent(msg)}`;
-  const msgPeca = (p, size) =>
-    `Olá! Vi a peça ${p.name} no site da Ella's & Co. e gostaria de saber mais sobre ela.` + (size ? ` Tamanho: ${size}.` : '');
-  const msgBaggie = (p, size) =>
-    `Olá! Gostaria de experimentar a peça ${p.name}${size ? ` (tamanho ${size})` : ''} pelo Baggies. Quais são as condições?`;
+  // endereço público (mesmo testando no computador, a mensagem leva o link que a loja consegue abrir)
+  const SITE = document.querySelector('link[rel="canonical"]').href;
+  const pieceUrl = (p, photo) => `${SITE}#/peca/${p.slug}${photo ? `/${photo + 1}` : ''}`;
+  // photo: índice da foto que a cliente escolheu ver (0 = a primeira, não precisa citar)
+  const msgPeca = (p, size, photo) =>
+    `Olá! Vi a peça ${p.name} no site da Ella's & Co. e gostaria de saber mais sobre ela.` + (size ? ` Tamanho: ${size}.` : '') + (photo ? ` Foto ${photo + 1}.` : '') + `\n${pieceUrl(p, photo)}`;
+  const msgBaggie = (p, size, photo) =>
+    `Olá! Gostaria de experimentar a peça ${p.name}${size ? ` (tamanho ${size})` : ''}${photo ? `, foto ${photo + 1},` : ''} pelo Baggies. Quais são as condições?\n${pieceUrl(p, photo)}`;
   const AVAIL = { disponivel: 'Disponível', ultimas: 'Últimas peças', consultar: 'Consultar disponibilidade' };
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const pad = n => String(n).padStart(2, '0');
@@ -50,7 +54,6 @@
     el.className = 'model has-photo' + (r.cut ? ' cut' : '');
     el.style.setProperty('--ratio', r.ratio);
     el.style.setProperty('--i', i); // ordem de entrada das modelos
-    el.setAttribute('role', 'option');
     const priority = (i <= 1 || i === N - 1) ? 'high' : 'low';
     el.innerHTML =
       `<img class="ph" src="${esc(r.small)}" srcset="${esc(r.small)} ${r.widthSmall}w, ${esc(r.full)} ${r.widthFull}w" sizes="(max-width: 640px) ${(r.ratio * 50).toFixed(1)}vh, 300px" alt="${esc(p.name)}" fetchpriority="${priority}" decoding="async" draggable="false">` +
@@ -107,7 +110,7 @@
     const p = runway[a].product;
     models.forEach((el, i) => {
       el.classList.toggle('is-active', i === a);
-      el.setAttribute('aria-selected', i === a);
+      el.setAttribute('aria-hidden', i !== a); // o leitor de tela só vê a modelo da frente
       const pin = el.querySelector('.pin');
       if (pin) pin.tabIndex = i === a ? 0 : -1;
     });
@@ -224,11 +227,26 @@
 
   /* Rotação automática discreta (pausa ao interagir / fora da tela) */
   let autoTimer = 0, pausedUntil = 0, heroVisible = true;
-  function userActed() { pausedUntil = Date.now() + 12000; }
+  const caption = $('.runway-caption'), pauseBtn = $('#rw-pause'), runwayEl = $('.runway');
+  let stopped = false;
+  function userActed() { pausedUntil = Date.now() + 12000; caption.setAttribute('aria-live', 'polite'); }
+  pauseBtn.hidden = reduceMotion;
+  pauseBtn.addEventListener('click', () => {
+    stopped = !stopped;
+    pausedUntil = 0;
+    pauseBtn.classList.toggle('stopped', stopped);
+    pauseBtn.setAttribute('aria-label', stopped ? 'Retomar a passarela' : 'Pausar a passarela');
+  });
+  // quem navega pelo teclado dentro da passarela não a vê girar sozinha
+  const keyboardInside = () => {
+    const f = document.activeElement;
+    return f !== pauseBtn && runwayEl.contains(f) && f.matches(':focus-visible');
+  };
   if (!reduceMotion) {
     autoTimer = setInterval(() => {
       if (!heroVisible || dragging || Date.now() < pausedUntil || document.hidden || !$('#product').hidden) return;
-      if (stage.matches(':hover')) return;
+      if (stopped || keyboardInside() || stage.matches(':hover')) return;
+      caption.setAttribute('aria-live', 'off'); // troca automática não é anunciada
       step(1);
     }, 4500);
     new IntersectionObserver(([en]) => { heroVisible = en.isIntersecting; }, { threshold: 0.3 }).observe(stage);
@@ -273,12 +291,22 @@
 
   const PAGE = 12;
   let limit = PAGE;
+  // cada palavra é procurada separadamente; plural e masculino/feminino não atrapalham
+  const SKIP = new Set(['de', 'da', 'do', 'com', 'e', 'em', 'para']);
+  const stem = w => {
+    if (w.length > 3) w = w.replace(/(is|s)$/, '');
+    return w.length > 4 ? w.replace(/[ao]$/, '') : w;
+  };
   function applyFilters(keepLimit) {
     if (keepLimit !== true) limit = PAGE;
-    const q = norm(state.q.trim());
+    const words = norm(state.q).split(/\s+/).filter(w => w && !SKIP.has(w)).map(stem);
+    // tipo de peça vale pelo nome e categoria ("blusas" não traz todo conjunto que tem blusa);
+    // cor, tecido etc. também são procurados na descrição
+    const kinds = new Set(['vestido', 'conjunto', 'blusa', 'calca', 'short'].map(stem));
+    const hay = (p, w) => norm(`${p.name} ${p.category}${kinds.has(w) ? '' : ` ${p.description}`}`);
     const [min, max] = state.price === 'all' ? [0, Infinity] : state.price.split('-').map(Number);
     const out = products.filter(p =>
-      (!q || norm(`${p.name} ${p.category} ${p.description}`).includes(q)) &&
+      words.every(w => hay(p, w).includes(w)) &&
       (state.cat === 'Todas' || p.category === state.cat) &&
       (!state.size || p.sizes.includes(state.size)) &&
       (state.price === 'all' || (p.price != null && p.price >= min && p.price < max))
@@ -286,6 +314,12 @@
     $('#grid').innerHTML = out.slice(0, limit).map((p, i) => card(p, i % PAGE)).join('');
     $('#more').hidden = out.length <= limit;
     $('#empty').hidden = out.length > 0;
+    if (!out.length) {
+      const q = state.q.trim();
+      const cat = state.cat === 'Todas' ? '' : state.cat;
+      $('#empty-hint').textContent = cat ? `A busca está só em ${cat}. Limpe os filtros ou pergunte para a gente.` : 'Tente outra palavra ou pergunte para a gente: pode haver novidades que ainda não estão aqui.';
+      $('#empty-wa').href = waLink(`Olá! Procurei ${q ? `"${q}"` : 'uma peça'}${cat ? ` em ${cat}` : ''} no site da Ella's & Co. e não encontrei. Vocês têm algo parecido?`);
+    }
     $('#result-count').textContent = out.length === 1 ? '1 peça' : `${out.length} peças`;
     $('#clear-inline').hidden = !(state.q || state.cat !== 'Todas' || state.size || state.price !== 'all');
   }
@@ -335,9 +369,9 @@
    * ================================================= */
   const overlay = $('#product');
   const panel = $('#product-panel');
-  let lastFocus = null, chosenSize = null;
+  let lastFocus = null, chosenSize = null, chosenPhoto = 0;
 
-  function renderProduct(p) {
+  function renderProduct(p, photoIndex) {
     const i = products.indexOf(p);
     const total = products.length;
     const prev = products[(i - 1 + total) % total], next = products[(i + 1) % total];
@@ -353,7 +387,7 @@
 
     panel.innerHTML = `
       <div class="pd-top">
-        <button class="pd-back" type="button" data-close aria-label="Voltar para a coleção"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span>Voltar para a coleção</span></button>
+        <button class="pd-back" type="button" data-close aria-label="Voltar para a coleção"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span>Voltar<span class="hide-sm"> para a coleção</span></span></button>
         <div class="pd-nav">
           <a class="round" href="${href(prev)}" aria-label="Peça anterior: ${esc(prev.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></a>
           <span>${pad(i + 1)} / ${pad(total)}</span>
@@ -396,6 +430,7 @@
         <h3>Combine com</h3>
         <ul>${others.map(card).join('')}</ul>
       </section>`;
+    chosenPhoto = 0;
     updateWa(p);
     panel.querySelectorAll('[data-psize]').forEach(b => b.addEventListener('click', () => {
       chosenSize = chosenSize === b.dataset.psize ? null : b.dataset.psize;
@@ -408,21 +443,28 @@
       main.src = b.dataset.photo;
       main.alt = `${p.name}, foto ${k + 1}`;
       thumbs.forEach(x => x.setAttribute('aria-pressed', x === b));
+      chosenPhoto = k;
+      updateWa(p);
     }));
+    if (thumbs[photoIndex]) thumbs[photoIndex].click(); // link recebido já abre na foto citada
     panel.scrollTop = 0;
   }
 
   function updateWa(p) {
-    $('#pd-wa', panel).href = waLink(msgPeca(p, chosenSize));
-    $('#pd-bag', panel).href = waLink(msgBaggie(p, chosenSize));
+    $('#pd-wa', panel).href = waLink(msgPeca(p, chosenSize, chosenPhoto));
+    $('#pd-bag', panel).href = waLink(msgBaggie(p, chosenSize, chosenPhoto));
   }
 
   let closeTimer = 0;
-  function openProduct(p) {
+  // com a peça aberta, o resto da página sai do alcance do teclado e do leitor de tela
+  const behind = $$('.skip, .topbar, .header, main, .footer, .wa-float');
+  const lockPage = on => behind.forEach(el => { el.inert = on; });
+  function openProduct(p, photoIndex) {
     clearTimeout(closeTimer); closeTimer = 0; overlay.classList.remove('closing');
     if (overlay.hidden) lastFocus = document.activeElement;
-    renderProduct(p);
+    renderProduct(p, photoIndex);
     overlay.hidden = false;
+    lockPage(true);
     document.body.classList.add('locked');
     document.title = `${p.name} — Ella's & Co.`;
     $('.pd-back', panel).focus({ preventScroll: true });
@@ -434,6 +476,7 @@
       overlay.hidden = true;
       overlay.classList.remove('closing');
       document.body.classList.remove('locked');
+      lockPage(false);
       document.title = "Ella's & Co. — Boutique virtual feminina | Nova Odessa – SP";
       if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
     };
@@ -441,18 +484,55 @@
     overlay.classList.add('closing'); // o painel desliza para fora antes de sumir
     closeTimer = setTimeout(done, 430);
   }
+  /* Histórico: "depth" é quantas peças estão empilhadas sobre a página (0 = a visita começou
+     direto numa peça). Fechar volta no histórico em vez de criar uma entrada nova, para o
+     botão Voltar do celular nunca reabrir uma peça já fechada. */
+  let depth = 0, leaving = false, firstRoute = true;
   function leaveProduct() {
-    history.pushState('', document.title, location.pathname + location.search);
+    if (leaving) return;
+    if (depth > 0) { leaving = true; history.go(-depth); return; }
+    history.replaceState(null, '', location.pathname + location.search);
     closeProduct();
   }
 
   function route() {
-    const m = location.hash.match(/^#\/peca\/([\w-]+)$/);
+    leaving = false;
+    const m = location.hash.match(/^#\/peca\/([\w-]+)(?:\/(\d+))?$/);
     const p = m && products.find(x => x.slug === m[1]);
-    if (p) openProduct(p);
-    else closeProduct();
+    if (p) {
+      let d = history.state && history.state.depth;
+      if (d == null) { // entrada nova, criada por um toque num link
+        const open = !overlay.hidden && !closeTimer;
+        d = firstRoute ? 0 : open ? (depth ? depth + 1 : 0) : 1;
+        history.replaceState({ depth: d }, '');
+      }
+      depth = d;
+      openProduct(p, m[2] ? m[2] - 1 : 0);
+    } else {
+      depth = 0;
+      closeProduct();
+      if (m) { // link de uma peça que saiu do catálogo
+        history.replaceState(null, '', '#colecao');
+        $('#colecao').scrollIntoView();
+        $('#result-count').textContent = `Essa peça não está mais no site. Veja as ${products.length} peças da coleção.`;
+      }
+    }
+    firstRoute = false;
   }
   addEventListener('hashchange', route);
+  // anterior/próxima trocam a peça sem empilhar histórico
+  panel.addEventListener('click', e => {
+    const a = e.target.closest('a[href^="#/peca/"]');
+    if (!a || e.ctrlKey || e.metaKey || e.shiftKey || !(a.closest('.pd-nav') || depth === 0)) return;
+    e.preventDefault();
+    const side = a.closest('.pd-nav') ? [...a.parentElement.children].indexOf(a) : -1;
+    history.replaceState({ depth }, '', a.hash);
+    route();
+    if (side >= 0) $('.pd-nav', panel).children[side].focus({ preventScroll: true });
+  });
+
+  /* WhatsApp flutuante: sai de cena sobre o rodapé (lá o contato já está escrito) */
+  new IntersectionObserver(([en]) => $('.wa-float').classList.toggle('off', en.isIntersecting)).observe($('.footer'));
 
   /* Menu no celular */
   const menuBtn = $('#menu-btn'), nav = $('#nav');
