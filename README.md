@@ -41,7 +41,7 @@ js/app.js         passarela, filtros, página da peça, WhatsApp
 js/figures.js     ilustração reserva para peças ainda sem foto
 img/pecas/        fotos das peças sem fundo (WebP): grande e -sm (900 px)
 img/insta/        fotos da vitrine do Instagram
-img/marca/        imagem da Collection Bag (Baggies)
+img/marca/        logo (escura e clara), ícones, prévia do link e Collection Bag
 ```
 
 > Protótipo: preços ilustrativos. Fotos das publicações do Instagram @ellas.eco.

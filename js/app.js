@@ -44,7 +44,6 @@
   const stage = $('#runway-stage');
   const runway = window.ELLAS.runway;
   const N = runway.length;
-  const STEP = (Math.PI * 2) / N;
   const models = runway.map((r, i) => {
     const p = r.product;
     const el = document.createElement('div');
@@ -67,7 +66,7 @@
 
   const list = $('#runway-list');
   list.innerHTML = runway
-    .map(({ product: p }, i) => `<li><button type="button" data-i="${i}"><span class="n">${pad(i + 1)}</span><span><span class="t">${esc(p.name)}</span><span class="p">${money(p.price)}</span></span></button></li>`)
+    .map(({ product: p }, i) => `<li><button type="button" data-i="${i}"><span class="n">${pad(i + 1)}</span><img src="${esc(small(p.photos[0] || p.cutout))}" alt="" width="44" height="58" loading="lazy" decoding="async"><span><span class="t">${esc(p.name)}</span><span class="p">${money(p.price)}</span></span></button></li>`)
     .join('');
 
   let pos = 0, vel = 0, target = 0, dragging = false, raf = 0, active = -1;
@@ -76,22 +75,25 @@
 
   function radius() {
     const w = innerWidth;
+    // distância entre uma modelo e a vizinha (a lista lateral ocupa espaço acima de 1100 px)
     if (w < 640) return w * 0.4;
-    return Math.min(w * 0.3, 440);
+    return Math.min((w - (w > 1100 ? 310 : 0)) * 0.2, 260);
   }
 
   let R = 0;
   function render() {
     models.forEach((el, i) => {
-      let d = i - pos;
-      d = mod(d + N / 2, N) - N / 2;
-      const phi = d * STEP;
-      const depth = (Math.cos(phi) + 1) / 2; // 1 = frente, 0 = fundo
-      const x = Math.sin(phi) * R * (1 + 0.42 * (1 - depth)); // fundo se abre: todas ficam visíveis
-      const scale = 0.52 + 0.48 * depth;
-      const y = -(1 - depth) * 34;
+      const d = mod(i - pos + N / 2, N) - N / 2; // posição em relação à modelo da frente
+      const a = Math.abs(d), near = Math.min(a, 2.5);
+      const depth = Math.max(0, 1 - a / 3); // 1 = frente
+      const x = d * R; // fila de estúdio: lado a lado
+      const scale = 1 - near * 0.075;
+      const y = -near * 12;
+      el.classList.toggle('near', a > 0.5 && a <= 1.5); // desfoque de profundidade
+      el.classList.toggle('far', a > 1.5);
       el.style.transform = `translate3d(calc(-50% + ${x.toFixed(1)}px), ${y.toFixed(1)}px, 0) scale(${scale.toFixed(3)})`;
-      el.style.opacity = (Math.pow(Math.min(1, Math.max(0, (depth - 0.1) / 0.65)), 1.2) * (0.8 + 0.2 * depth)).toFixed(3);
+      // some antes de trocar de lado (a = 3), para o salto não aparecer
+      el.style.opacity = (a <= 2 ? 1 - a * 0.16 : Math.max(0, (2.7 - a) / 0.7) * 0.68).toFixed(3);
       el.style.zIndex = Math.round(depth * 100);
       el.style.setProperty('--dp', depth.toFixed(3)); // profundidade: quanto a modelo acompanha o mouse
     });
@@ -114,6 +116,7 @@
     $('#rc-name').textContent = p.name;
     $('#rc-price').textContent = money(p.price);
     $('#rc-link').href = href(p);
+    $('#rl-wa').href = waLink(msgPeca(p));
     if (capReady && !reduceMotion) { // a legenda troca com um fade curto (não na primeira vez)
       $$('.runway-caption > *').forEach((el, k) => el.animate(
         [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }],

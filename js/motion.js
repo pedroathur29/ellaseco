@@ -40,7 +40,8 @@
   const marquee = $('.marquee');
   const track = $('#marquee');
   if (track) {
-    const one = window.ELLAS.runway.map(r => r.product).map(p => `<a class="mq-item" href="#/peca/${p.slug}" tabindex="-1"><img src="${p.cutout.replace(/\.(webp|png|jpg)$/i, '-sm.$1')}" alt="" width="${Math.round(p.ratio * 170)}" height="170" fetchpriority="low" decoding="async"><span>${p.name}</span></a>`).join('');
+    // arara: uma peça sim, uma não, para misturar categorias sem carregar o catálogo inteiro
+    const one = products.filter(p => p.photos.length).filter((p, i) => i % 3 === 0).map(p => `<a class="mq-item" href="#/peca/${p.slug}" tabindex="-1"><img src="${p.photos[0].replace(/\.(webp|png|jpg)$/i, '-sm.$1')}" alt="" width="140" height="196" loading="lazy" fetchpriority="low" decoding="async"><span>${p.name}</span></a>`).join('');
     // A faixa anda metade do próprio comprimento e recomeça. Para nunca aparecer
     // espaço vazio, cada metade precisa ser MAIOR que a largura da tela:
     // medimos um conjunto e repetimos quantas vezes for preciso.
@@ -177,6 +178,7 @@
     root.classList.add('has-cursor');
     let x = 0, y = 0, cx = 0, cy = 0, shown = false, raf = 0;
     const LABELS = [
+      ['.model.is-active', 'Ver'],
       ['.runway-stage', 'Arraste'],
       ['.card a, .mq-item', 'Ver peça'],
       ['.panel', 'Explorar'],
@@ -201,7 +203,7 @@
         cursor.classList.remove('label');
         cursor.classList.toggle('link', !!(t.closest && t.closest('a, button, select, input, .chip')));
       }
-      cursor.classList.toggle('on-dark', !!(t.closest && t.closest('.hero, .header, .topbar, .baggies, .footer, .pd-top')));
+      cursor.classList.toggle('on-dark', !!(t.closest && t.closest('.topbar, .baggies, .footer')));
     }, { passive: true });
     document.addEventListener('pointerleave', () => { cursor.classList.remove('on'); shown = false; });
     addEventListener('pointerdown', () => cursor.classList.add('press'));
