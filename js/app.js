@@ -387,6 +387,7 @@
         </div>
         <div class="pd-actions">
           <a class="btn btn-line btn-block" id="pd-bag" target="_blank" rel="noopener">Quero experimentar pelo Baggies</a>
+          <p class="pd-how">Baggies disponível em Nova Odessa e região.</p>
           <p class="pd-ship"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 9h16v13H3zM19 13h5l4 4v5h-9" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>Enviamos para todo o Brasil · atendimento em Nova Odessa e região.</p>
           <p class="pd-how">Ao tocar no botão, abrimos o WhatsApp já com a peça na mensagem. Nossa equipe confirma disponibilidade, valores e envio.</p>
         </div>
