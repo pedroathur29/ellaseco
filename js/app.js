@@ -229,26 +229,35 @@
   let autoTimer = 0, pausedUntil = 0, heroVisible = true;
   const caption = $('.runway-caption'), pauseBtn = $('#rw-pause'), runwayEl = $('.runway');
   let stopped = false;
-  function userActed() { pausedUntil = Date.now() + 12000; caption.setAttribute('aria-live', 'polite'); }
+  function userActed() { pausedUntil = Date.now() + 8000; caption.setAttribute('aria-live', 'polite'); }
   pauseBtn.hidden = reduceMotion;
   pauseBtn.addEventListener('click', () => {
     stopped = !stopped;
     pausedUntil = 0;
     pauseBtn.classList.toggle('stopped', stopped);
     pauseBtn.setAttribute('aria-label', stopped ? 'Retomar a passarela' : 'Pausar a passarela');
+    $('span', pauseBtn).textContent = stopped ? 'Retomar' : 'Pausar';
   });
+  stage.addEventListener('pointerdown', userActed); // tocar na peça já segura a rotação
+  const canHover = matchMedia('(hover: hover)').matches; // no toque o :hover fica "preso"
   // quem navega pelo teclado dentro da passarela não a vê girar sozinha
   const keyboardInside = () => {
     const f = document.activeElement;
     return f !== pauseBtn && runwayEl.contains(f) && f.matches(':focus-visible');
   };
   if (!reduceMotion) {
+    // cada peça fica DWELL em destaque; depois de qualquer pausa a contagem recomeça inteira
+    const DWELL = 7000;
+    let since = Date.now(), shown = active;
     autoTimer = setInterval(() => {
-      if (!heroVisible || dragging || Date.now() < pausedUntil || document.hidden || !$('#product').hidden) return;
-      if (stopped || keyboardInside() || stage.matches(':hover')) return;
+      const held = !heroVisible || dragging || stopped || document.hidden || !$('#product').hidden ||
+        Date.now() < pausedUntil || keyboardInside() ||
+        (canHover && runwayEl.matches(':hover') && !pauseBtn.matches(':hover'));
+      if (held || active !== shown) { since = Date.now(); shown = active; return; }
+      if (Date.now() - since < DWELL) return;
       caption.setAttribute('aria-live', 'off'); // troca automática não é anunciada
       step(1);
-    }, 4500);
+    }, 250);
     new IntersectionObserver(([en]) => { heroVisible = en.isIntersecting; }, { threshold: 0.3 }).observe(stage);
   }
   addEventListener('resize', () => { R = radius(); render(); });
@@ -278,9 +287,13 @@
             <h3 class="card-name">${esc(p.name)}</h3>
             ${p.sizes.length ? `<span class="card-sizes">${p.sizes.join(' · ')}</span>` : ''}
           </div>
-          <span class="card-price">${money(p.price)}</span>
+          ${p.price != null ? `<span class="card-price">${money(p.price)}</span>` : ''}
         </div>
         <span class="card-cta">Ver peça <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span>
+      </a>
+      <a class="card-wa" href="${waLink(msgPeca(p))}" target="_blank" rel="noopener" aria-label="Consultar no WhatsApp: tamanhos, disponibilidade e valor de ${esc(p.name)}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2a8.8 8.8 0 0 0-7.6 13.2L3.2 20.8l4.5-1.2A8.8 8.8 0 1 0 12 3.2z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+        <span>Consultar no WhatsApp</span>
       </a>
     </li>`;
   }
@@ -353,7 +366,7 @@
     const first = limit;
     limit += PAGE;
     applyFilters(true);
-    const next = $$('#grid .card a')[first]; // o foco segue para a primeira peça nova
+    const next = $$('#grid .card > a:first-child')[first]; // o foco segue para a primeira peça nova
     if (next) next.focus({ preventScroll: true });
   });
   applyFilters();

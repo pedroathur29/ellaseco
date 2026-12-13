@@ -72,6 +72,26 @@
     }, { rootMargin: '800px 0px' }).observe(marquee);
   }
 
+  /* ---------- Links de âncora: cabeçalho à vista e seção de destino já pronta ---------- */
+  let holding = false, idle = 0;
+  const release = () => { holding = false; clearTimeout(idle); };
+  const settle = () => { clearTimeout(idle); idle = setTimeout(release, 200); };
+  function arrive(hash) {
+    const sec = /^#[\w-]+$/.test(hash) && $(hash);
+    if (!sec) return;
+    $$('.rv, .rv-title, .rv-img', sec).forEach(el => el.classList.add('now', 'in'));
+    holding = true;
+    $('.header').classList.remove('tucked');
+    settle();
+  }
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a[href^="#"]');
+    if (a) arrive(a.hash);
+  });
+  addEventListener('scroll', () => { if (holding) settle(); }, { passive: true });
+  ['wheel', 'touchstart'].forEach(ev => addEventListener(ev, release, { passive: true }));
+  addEventListener('load', () => arrive(location.hash));
+
   /* ---------- Menu destaca a seção que está na tela ---------- */
   const spy = ['colecao', 'baggies', 'sobre', 'instagram']
     .map(id => [$(`#${id}`), $(`.nav a[href="#${id}"]`)]).filter(([sec, a]) => sec && a);
@@ -152,7 +172,7 @@
     ticking = true;
     requestAnimationFrame(() => {
       const y = scrollY;
-      header.classList.toggle('tucked', y > lastY && y > 320 && !nav.classList.contains('open'));
+      header.classList.toggle('tucked', !holding && y > lastY && y > 320 && !nav.classList.contains('open'));
       lastY = y;
       if (mfOn) { // só mede a seção enquanto ela está na tela
         const r = mf.getBoundingClientRect();
@@ -180,7 +200,7 @@
     const LABELS = [
       ['.model.is-active', 'Ver'],
       ['.runway-stage', 'Arraste'],
-      ['.card a, .mq-item', 'Ver peça'],
+      ['.card > a:first-child, .mq-item', 'Ver peça'],
       ['.panel', 'Explorar'],
       ['.feed-item a', 'Abrir'],
       ['.baggies-photo', 'Baggies']
